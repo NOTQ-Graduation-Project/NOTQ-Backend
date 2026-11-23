@@ -4,6 +4,10 @@ import prisma from '../db/prisma.js';
 import { env } from '../config/env.js';
 import { registerSchema, loginSchema } from './auth.schema.js';
 
+// Dummy hash used to prevent timing-based user enumeration on login.
+// bcrypt.compare will always run even if the user does not exist.
+const DUMMY_HASH = '$2b$12$invalidhashfortimingnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn';
+
 // ── Helpers ───────────────────────────────────────────────────────────
 
 /**
@@ -80,10 +84,12 @@ export const login = async (req, res, next) => {
       select: { id: true, username: true, email: true, password_hash: true, created_at: true },
     });
 
-    // Use constant-time comparison regardless of whether the user exists
-    const passwordMatches = parent
-      ? await bcrypt.compare(password, parent.password_hash)
-      : false;
+    // Always run bcrypt.compare to prevent timing-based user enumeration.
+    // If the user does not exist, compare against the dummy hash (always false).
+    const passwordMatches = await bcrypt.compare(
+      password,
+      parent ? parent.password_hash : DUMMY_HASH,
+    );
 
     if (!parent || !passwordMatches) {
       const err = new Error('Invalid email or password');

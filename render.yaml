@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: notq-backend
+    runtime: node
+    region: frankfurt # Change to your preferred Render region
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    plan: free
+    autoDeploy: true
+
+    # Node version — keep in sync with your local development version
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+      # Set the values for the following variables in the Render dashboard.
+      # Never commit real credentials here.
+      - key: DATABASE_URL
+        sync: false # Render will prompt for the value; not committed
+
+      - key: DIRECT_URL
+        sync: false
+
+      - key: JWT_SECRET
+        sync: false
+
+      - key: CORS_ORIGIN
+        sync: false
+
+      - key: JWT_EXPIRES_IN
+        value: 7d
