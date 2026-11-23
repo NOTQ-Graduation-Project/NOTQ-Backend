@@ -16,7 +16,8 @@ export const registerSchema = z
 
     password: z
       .string({ required_error: 'Password is required' })
-      .min(8, 'Password must be at least 8 characters'),
+      .min(8, 'Password must be at least 8 characters')
+      .max(72, 'Password must be at most 72 characters'),
 
     confirmPassword: z.string({ required_error: 'Please confirm your password' }),
   })
@@ -32,5 +33,8 @@ export const loginSchema = z.object({
     .email('Invalid email address')
     .toLowerCase(),
 
-  password: z.string({ required_error: 'Password is required' }).min(1, 'Password is required'),
+  password: z
+    .string({ required_error: 'Password is required' })
+    .min(1, 'Password is required')
+    .max(72, 'Password must be at most 72 characters'),
 });
