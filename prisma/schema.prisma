@@ -15,12 +15,13 @@ datasource db {
 // ─────────────────────────────────────────────
 
 model Parent {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
+  id            String   @id @default(uuid()) @db.Uuid
+  username      String   @unique
+  email         String   @unique
   password_hash String
-  created_at   DateTime @default(now())
+  created_at    DateTime @default(now())
 
-  children     Child[]
+  children      Child[]
 
   @@map("parent")
 }
