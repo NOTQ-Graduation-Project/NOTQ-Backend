@@ -4,10 +4,11 @@
   "description": "",
   "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon src/server.js",
-    "build": "prisma generate && prisma migrate deploy",
-    "start": "node src/server.js"
+  "test": "echo \"Error: no test specified\" && exit 1",
+  "dev": "nodemon src/server.js",
+  "build": "prisma generate",
+  "db:migrate:deploy": "prisma migrate deploy",
+  "start": "node src/server.js"
   },
   "repository": {
     "type": "git",
