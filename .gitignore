@@ -2,10 +2,10 @@ node_modules/
 .env
 .env.*
 .idea/
-!.env.example
 
 coverage/
 dist/
 *.log
 .vercel
 .env*
+!.env.example
