@@ -12,9 +12,44 @@ datasource db {
 }
 
 // ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum ActivityType {
+  LETTER_RECOGNITION
+  WORD_PRONUNCIATION
+  INTERACTIVE_STORY
+}
+
+enum SkillType {
+  RECOGNITION
+  PRONUNCIATION
+  COMPREHENSION
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum QualityStatus {
+  VALID
+  INVALID
+}
+
+enum OutcomeStatus {
+  CORRECT
+  INCORRECT
+  INCONCLUSIVE
+}
+
+// ─────────────────────────────────────────────
 // AUTH / PARENT
 // ─────────────────────────────────────────────
 
+/// Represents a parent account. `username` is preserved from the existing
+/// authentication implementation and must not be removed.
 model Parent {
   id            String   @id @default(uuid()) @db.Uuid
   username      String   @unique
@@ -22,96 +57,174 @@ model Parent {
   password_hash String
   created_at    DateTime @default(now())
 
-  children      Child[]
+  children ChildProfile[]
 
   @@map("parent")
 }
 
 // ─────────────────────────────────────────────
-// CHILD
+// CHILD PROFILE
 // ─────────────────────────────────────────────
 
-model Child {
-  id               String   @id @default(uuid()) @db.Uuid
-  parent_id        String   @db.Uuid
-  current_level_id String?  @db.Uuid
-  nickname         String
-  avatar           String?
+/// Represents a child profile managed by a parent.
+model ChildProfile {
+  id                  String    @id @default(uuid()) @db.Uuid
+  parent_id           String    @db.Uuid
+  display_name        String
+  date_of_birth       DateTime? @db.Date
+  screen_time_enabled Boolean   @default(true)
+  daily_limit_minutes Int?
 
-  parent           Parent   @relation(fields: [parent_id], references: [id], onDelete: Cascade)
-  current_level    Level?   @relation("ChildCurrentLevel", fields: [current_level_id], references: [id])
-  attempts         Attempt[]
+  parent      Parent                   @relation(fields: [parent_id], references: [id], onDelete: Cascade)
+  sessions    LearningSession[]
+  progress    ChildLetterProgress[]
+  completions ChildActivityCompletion[]
 
-  @@map("child")
+  @@index([parent_id])
+  @@map("child_profile")
 }
 
 // ─────────────────────────────────────────────
-// LEVELS & CONTENT
+// LEARNING CONTENT
 // ─────────────────────────────────────────────
 
-model Level {
-  id               String     @id @default(uuid()) @db.Uuid
-  order_no         Int
-  name             String
-  progression_rule Json
+/// Represents one of the 7 learning planets.
+model Planet {
+  id        String   @id @default(uuid()) @db.Uuid
+  planet_no Int      @unique
+  name      String
 
-  activities       Activity[]
-  children         Child[]    @relation("ChildCurrentLevel")
+  letters Letter[]
 
-  @@map("level")
+  @@map("planet")
 }
 
+/// Represents one of the 28 Arabic letters, belonging to a planet.
+model Letter {
+  id               String  @id @default(uuid()) @db.Uuid
+  planet_id        String  @db.Uuid
+  character        String
+  phoneme          String?
+  difficulty_order Int?
+
+  planet     Planet                @relation(fields: [planet_id], references: [id], onDelete: Restrict)
+  activities Activity[]
+  progress   ChildLetterProgress[]
+
+  @@index([planet_id])
+  @@map("letter")
+}
+
+/// Represents an educational activity tied to an Arabic letter.
 model Activity {
-  id          String    @id @default(uuid()) @db.Uuid
-  level_id    String    @db.Uuid
-  target_word String
-  type        String
+  id            String        @id @default(uuid()) @db.Uuid
+  letter_id     String        @db.Uuid
+  activity_type ActivityType?
+  skill_type    SkillType?
+  sequence_no   Int?
+  content_ref   String?
 
-  level       Level     @relation(fields: [level_id], references: [id], onDelete: Cascade)
-  attempts    Attempt[]
+  letter       Letter                   @relation(fields: [letter_id], references: [id], onDelete: Restrict)
+  target_words TargetWord[]
+  attempts     PronunciationAttempt[]
+  completions  ChildActivityCompletion[]
 
+  @@index([letter_id])
   @@map("activity")
 }
 
-// ─────────────────────────────────────────────
-// ATTEMPTS & REWARDS
-// ─────────────────────────────────────────────
+/// Represents a target word used within an activity.
+model TargetWord {
+  id              String  @id @default(uuid()) @db.Uuid
+  activity_id     String  @db.Uuid
+  word_text       String
+  model_audio_ref String?
 
-model Attempt {
-  id          String   @id @default(uuid()) @db.Uuid
-  child_id    String   @db.Uuid
-  activity_id String   @db.Uuid
-  status      String
-  created_at  DateTime @default(now())
+  activity Activity              @relation(fields: [activity_id], references: [id], onDelete: Restrict)
+  attempts PronunciationAttempt[]
 
-  child            Child            @relation(fields: [child_id], references: [id], onDelete: Cascade)
-  activity         Activity         @relation(fields: [activity_id], references: [id], onDelete: Cascade)
-  audio_recordings AudioRecording[]
-  analysis_results AnalysisResult[]
-
-  @@map("attempt")
+  @@index([activity_id])
+  @@map("target_word")
 }
 
-model AudioRecording {
-  id           String    @id @default(uuid()) @db.Uuid
-  attempt_id   String    @db.Uuid
-  storage_ref  String
-  mime_type    String
-  delete_after DateTime?
+// ─────────────────────────────────────────────
+// LEARNING SESSIONS & ATTEMPTS
+// ─────────────────────────────────────────────
 
-  attempt      Attempt   @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
+/// Represents a child's learning session.
+model LearningSession {
+  id         String        @id @default(uuid()) @db.Uuid
+  child_id   String        @db.Uuid
+  started_at DateTime      @default(now())
+  ended_at   DateTime?
+  status     SessionStatus @default(IN_PROGRESS)
 
-  @@map("audio_recording")
+  child    ChildProfile          @relation(fields: [child_id], references: [id], onDelete: Cascade)
+  attempts PronunciationAttempt[]
+
+  @@index([child_id])
+  @@map("learning_session")
 }
 
-model AnalysisResult {
-  id         String  @id @default(uuid()) @db.Uuid
-  attempt_id String  @db.Uuid
-  score      Float
-  confidence Float
-  details    Json
+/// Records one pronunciation recording and its AI evaluation result.
+/// INVALID quality_status means the recording was rejected — outcome, score,
+/// and confidence MUST remain NULL and the attempt is NOT counted.
+/// INCONCLUSIVE outcome also does NOT consume a counted attempt.
+model PronunciationAttempt {
+  id             String         @id @default(uuid()) @db.Uuid
+  session_id     String         @db.Uuid
+  activity_id    String         @db.Uuid
+  word_id        String?        @db.Uuid
+  recording_url  String?
+  quality_status QualityStatus
+  outcome        OutcomeStatus?
+  score          Float?
+  confidence     Float?
+  attempt_no     Int
+  created_at     DateTime       @default(now())
 
-  attempt    Attempt @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
+  session     LearningSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  activity    Activity        @relation(fields: [activity_id], references: [id], onDelete: Restrict)
+  target_word TargetWord?     @relation(fields: [word_id], references: [id], onDelete: SetNull)
 
-  @@map("analysis_result")
+  @@index([session_id])
+  @@index([activity_id])
+  @@index([word_id])
+  @@map("pronunciation_attempt")
+}
+
+// ─────────────────────────────────────────────
+// PROGRESS TRACKING
+// ─────────────────────────────────────────────
+
+/// Tracks each child's progress on each Arabic letter.
+/// Unique constraint on (child_id, letter_id) prevents duplicate rows.
+model ChildLetterProgress {
+  id                   String    @id @default(uuid()) @db.Uuid
+  child_id             String    @db.Uuid
+  letter_id            String    @db.Uuid
+  activities_completed Int       @default(0)
+  star_awarded_at      DateTime?
+
+  child  ChildProfile @relation(fields: [child_id], references: [id], onDelete: Cascade)
+  letter Letter       @relation(fields: [letter_id], references: [id], onDelete: Restrict)
+
+  @@unique([child_id, letter_id])
+  @@map("child_letter_progress")
+}
+
+/// Extension entity: tracks exactly which activities each child has completed.
+/// Used for accurate star-award logic (all 3 activities for a letter completed).
+/// Idempotent: unique constraint on (child_id, activity_id).
+model ChildActivityCompletion {
+  id           String   @id @default(uuid()) @db.Uuid
+  child_id     String   @db.Uuid
+  activity_id  String   @db.Uuid
+  completed_at DateTime @default(now())
+
+  child    ChildProfile @relation(fields: [child_id], references: [id], onDelete: Cascade)
+  activity Activity     @relation(fields: [activity_id], references: [id], onDelete: Restrict)
+
+  @@unique([child_id, activity_id])
+  @@map("child_activity_completion")
 }
