@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// ── Register ─────────────────────────────────────────────────────────
 export const registerSchema = z
   .object({
     username: z
@@ -26,7 +25,6 @@ export const registerSchema = z
     path: ['confirmPassword'],
   });
 
-// ── Login ─────────────────────────────────────────────────────────────
 export const loginSchema = z.object({
   email: z
     .string({ required_error: 'Email is required' })

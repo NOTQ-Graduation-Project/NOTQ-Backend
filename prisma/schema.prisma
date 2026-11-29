@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,10 +7,6 @@ datasource db {
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
-
-// ─────────────────────────────────────────────
-// ENUMS
-// ─────────────────────────────────────────────
 
 enum ActivityType {
   LETTER_RECOGNITION
@@ -44,12 +37,63 @@ enum OutcomeStatus {
   INCONCLUSIVE
 }
 
-// ─────────────────────────────────────────────
-// AUTH / PARENT
-// ─────────────────────────────────────────────
+enum ExpressionMethod {
+  FULL_SENTENCES
+  SINGLE_WORDS
+  GESTURES_OR_FACIAL_EXPRESSIONS
+  WORDS_AND_GESTURES
+}
 
-/// Represents a parent account. `username` is preserved from the existing
-/// authentication implementation and must not be removed.
+enum ConversationFrequency {
+  OFTEN
+  SOMETIMES
+  RARELY
+  NOT_YET
+}
+
+enum SpeechClarity {
+  EASILY_UNDERSTOOD
+  SOMETIMES_NEEDS_REPETITION
+  DIFFICULT_TO_UNDERSTAND
+}
+
+enum InstructionUnderstanding {
+  ALWAYS
+  SOMETIMES
+  RARELY
+  NOT_YET
+}
+
+enum SequentialInstructionAbility {
+  INDEPENDENTLY
+  WITH_HELP
+  NOT_YET
+}
+
+enum NameResponse {
+  YES
+  SOMETIMES
+  NO
+}
+
+enum SpeechTherapyHistory {
+  CURRENTLY_RECEIVING
+  PREVIOUSLY_RECEIVED
+  NEVER_RECEIVED
+}
+
+enum QuestionnaireStatus {
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+}
+
+enum ChildAge {
+  THREE
+  FOUR
+  FIVE
+}
+
 model Parent {
   id            String   @id @default(uuid()) @db.Uuid
   username      String   @unique
@@ -62,16 +106,12 @@ model Parent {
   @@map("parent")
 }
 
-// ─────────────────────────────────────────────
-// CHILD PROFILE
-// ─────────────────────────────────────────────
-
-/// Represents a child profile managed by a parent.
 model ChildProfile {
   id                  String    @id @default(uuid()) @db.Uuid
   parent_id           String    @db.Uuid
   display_name        String
   date_of_birth       DateTime? @db.Date
+  age                 ChildAge?
   screen_time_enabled Boolean   @default(true)
   daily_limit_minutes Int?
 
@@ -79,16 +119,39 @@ model ChildProfile {
   sessions    LearningSession[]
   progress    ChildLetterProgress[]
   completions ChildActivityCompletion[]
+  questionnaire ChildQuestionnaire?
 
   @@index([parent_id])
   @@map("child_profile")
 }
 
-// ─────────────────────────────────────────────
-// LEARNING CONTENT
-// ─────────────────────────────────────────────
+model ChildQuestionnaire {
+  id                                String                       @id @default(uuid()) @db.Uuid
+  child_id                          String                       @unique @db.Uuid
+  speaks_arabic                     Boolean?
+  expression_method                 ExpressionMethod?
+  initiates_conversation            ConversationFrequency?
+  has_speech_difficulties           Boolean?
+  difficult_sounds                  Json?                        @db.JsonB
+  other_difficult_sound             String?
+  speech_clarity                    SpeechClarity?
+  understands_simple_instructions   InstructionUnderstanding?
+  follows_sequential_instructions   SequentialInstructionAbility?
+  distinguishes_sounds              Boolean?
+  responds_to_name                  NameResponse?
+  speech_therapy_history            SpeechTherapyHistory?
+  has_hearing_assessment            Boolean?
+  status                            QuestionnaireStatus          @default(IN_PROGRESS)
+  is_completed                      Boolean                      @default(false)
+  completed_at                      DateTime?
+  created_at                        DateTime                     @default(now())
+  updated_at                        DateTime                     @updatedAt
 
-/// Represents one of the 7 learning planets.
+  child ChildProfile @relation(fields: [child_id], references: [id], onDelete: Cascade)
+
+  @@map("child_questionnaire")
+}
+
 model Planet {
   id        String   @id @default(uuid()) @db.Uuid
   planet_no Int      @unique
@@ -99,7 +162,6 @@ model Planet {
   @@map("planet")
 }
 
-/// Represents one of the 28 Arabic letters, belonging to a planet.
 model Letter {
   id               String  @id @default(uuid()) @db.Uuid
   planet_id        String  @db.Uuid
@@ -115,7 +177,6 @@ model Letter {
   @@map("letter")
 }
 
-/// Represents an educational activity tied to an Arabic letter.
 model Activity {
   id            String        @id @default(uuid()) @db.Uuid
   letter_id     String        @db.Uuid
@@ -133,7 +194,6 @@ model Activity {
   @@map("activity")
 }
 
-/// Represents a target word used within an activity.
 model TargetWord {
   id              String  @id @default(uuid()) @db.Uuid
   activity_id     String  @db.Uuid
@@ -147,11 +207,6 @@ model TargetWord {
   @@map("target_word")
 }
 
-// ─────────────────────────────────────────────
-// LEARNING SESSIONS & ATTEMPTS
-// ─────────────────────────────────────────────
-
-/// Represents a child's learning session.
 model LearningSession {
   id         String        @id @default(uuid()) @db.Uuid
   child_id   String        @db.Uuid
@@ -166,10 +221,6 @@ model LearningSession {
   @@map("learning_session")
 }
 
-/// Records one pronunciation recording and its AI evaluation result.
-/// INVALID quality_status means the recording was rejected — outcome, score,
-/// and confidence MUST remain NULL and the attempt is NOT counted.
-/// INCONCLUSIVE outcome also does NOT consume a counted attempt.
 model PronunciationAttempt {
   id             String         @id @default(uuid()) @db.Uuid
   session_id     String         @db.Uuid
@@ -193,12 +244,6 @@ model PronunciationAttempt {
   @@map("pronunciation_attempt")
 }
 
-// ─────────────────────────────────────────────
-// PROGRESS TRACKING
-// ─────────────────────────────────────────────
-
-/// Tracks each child's progress on each Arabic letter.
-/// Unique constraint on (child_id, letter_id) prevents duplicate rows.
 model ChildLetterProgress {
   id                   String    @id @default(uuid()) @db.Uuid
   child_id             String    @db.Uuid
@@ -213,9 +258,6 @@ model ChildLetterProgress {
   @@map("child_letter_progress")
 }
 
-/// Extension entity: tracks exactly which activities each child has completed.
-/// Used for accurate star-award logic (all 3 activities for a letter completed).
-/// Idempotent: unique constraint on (child_id, activity_id).
 model ChildActivityCompletion {
   id           String   @id @default(uuid()) @db.Uuid
   child_id     String   @db.Uuid

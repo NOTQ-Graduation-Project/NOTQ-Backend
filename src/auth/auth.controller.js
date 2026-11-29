@@ -4,8 +4,6 @@ import prisma from '../db/prisma.js';
 import { env } from '../config/env.js';
 import { registerSchema, loginSchema } from './auth.schema.js';
 
-// Run a comparison even when no matching account exists to reduce
-// timing-based account enumeration.
 const DUMMY_HASH = '$2b$12$invalidhashfortimingnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn';
 
 const signToken = (parentId) =>
