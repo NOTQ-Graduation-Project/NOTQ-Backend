@@ -1,0 +1,17 @@
+$kind: http-request
+description: "Generated for NOTQ Learning Modules API. Uses the current API response contract: { success, data }."
+url: "{{baseUrl}}/api/children/{{childId}}/learning-modules/{{moduleId}}"
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('Response indicates success', () => pm.expect(body.success).to.eql(true));
+      pm.test('Returned path matches moduleId', () => pm.expect(body.data.id).to.eql(pm.environment.get('moduleId')));
+      pm.test('Path has the expected fields', () => { pm.expect(body.data).to.have.property('title'); pm.expect(body.data).to.have.property('display_order'); });
+    language: text/javascript
+order: 2000

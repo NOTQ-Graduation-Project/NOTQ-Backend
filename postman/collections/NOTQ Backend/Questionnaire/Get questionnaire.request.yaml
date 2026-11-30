@@ -1,0 +1,16 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/children/{{child_id}}/questionnaire'
+order: 2000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status code is 200', () => {
+        pm.response.to.have.status(200);
+      });
+      pm.test('Returns saved questionnaire', () => {
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.data.questionnaire.childId).to.eql(pm.collectionVariables.get('child_id'));
+      });

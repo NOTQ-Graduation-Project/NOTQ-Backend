@@ -1,0 +1,33 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/children'
+order: 1000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "display_name": "Sara",
+      "age": 4,
+      "screen_time_enabled": true,
+      "daily_limit_minutes": 60,
+      "speaks_arabic": true
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status code is 201', () => {
+        pm.response.to.have.status(201);
+      });
+      const body = pm.response.json();
+      const child = body.data && (body.data.child || body.data);
+      pm.test('Child created with id', () => {
+        pm.expect(body.success).to.eql(true);
+        pm.expect(child && child.id).to.be.a('string').and.not.be.empty;
+        pm.expect(child.display_name).to.eql('Sara');
+      });
+      if (pm.response.code === 201 && child && child.id) {
+        pm.collectionVariables.set('child_id', child.id);
+      }

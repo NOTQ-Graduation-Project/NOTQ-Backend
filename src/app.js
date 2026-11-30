@@ -8,6 +8,17 @@ import router from './routes/index.js';
 
 const app = express();
 
+
+app.use((req, res, next) => {
+    console.log(`[REQUEST] ${req.method} ${req.originalUrl}`);
+
+    res.on('finish', () => {
+        console.log(`[RESPONSE] ${res.statusCode}`);
+    });
+
+    next();
+});
+
 app.use(helmet());
 app.use(
   cors({

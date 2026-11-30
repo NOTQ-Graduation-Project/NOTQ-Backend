@@ -1,0 +1,15 @@
+$kind: http-request
+description: "Generated for NOTQ Learning Modules API. Uses the current API response contract: { success, data }."
+url: "{{baseUrl}}/api/children/{{childId}}/learning-modules"
+method: GET
+headers:
+  - key: Authorization
+    value: "{{bearer_token_1bsn}}"
+    description: Intentionally invalid token for the 401 test.
+  - key: Accept
+    value: application/json
+scripts:
+  - type: afterResponse
+    code: pm.test('Status is 401 with an invalid token', () => pm.response.to.have.status(401));
+    language: text/javascript
+order: 2000
