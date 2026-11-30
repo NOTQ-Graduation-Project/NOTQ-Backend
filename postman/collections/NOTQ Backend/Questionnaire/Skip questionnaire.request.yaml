@@ -1,0 +1,17 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/children/{{child_id}}/questionnaire/skip'
+order: 4000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status code is 200', () => {
+        pm.response.to.have.status(200);
+      });
+      pm.test('Marks questionnaire SKIPPED', () => {
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.data.questionnaire.status).to.eql('SKIPPED');
+        pm.expect(body.data.questionnaire.isCompleted).to.eql(false);
+      });

@@ -3,6 +3,7 @@ import prisma from '../db/prisma.js';
 import authRouter from '../auth/auth.routes.js';
 import childrenRouter from '../children/children.routes.js';
 import questionnaireRouter from '../questionnaire/questionnaire.routes.js';
+import learningModulesRouter from '../learning-modules/learning-modules.routes.js';
 
 const router = Router();
 
@@ -27,6 +28,7 @@ router.get('/health/ready', async (_req, res) => {
 });
 
 router.use('/auth', authRouter);
+router.use('/children/:childId/learning-modules', learningModulesRouter,);
 router.use('/children', childrenRouter);
 router.use('/children/:childId/questionnaire', questionnaireRouter);
 
