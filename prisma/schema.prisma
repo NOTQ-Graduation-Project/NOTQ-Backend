@@ -116,10 +116,10 @@ model ChildProfile {
   daily_limit_minutes Int?
   avatar              String    @default("DEFAULT_CHILD_AVATAR")
 
-  parent      Parent                   @relation(fields: [parent_id], references: [id], onDelete: Cascade)
-  sessions    LearningSession[]
-  progress    ChildLetterProgress[]
-  completions ChildActivityCompletion[]
+  parent        Parent                    @relation(fields: [parent_id], references: [id], onDelete: Cascade)
+  sessions      LearningSession[]
+  progress      ChildLetterProgress[]
+  completions   ChildActivityCompletion[]
   questionnaire ChildQuestionnaire?
 
   @@index([parent_id])
@@ -127,26 +127,26 @@ model ChildProfile {
 }
 
 model ChildQuestionnaire {
-  id                                String                       @id @default(uuid()) @db.Uuid
-  child_id                          String                       @unique @db.Uuid
-  speaks_arabic                     Boolean?
-  expression_method                 ExpressionMethod?
-  initiates_conversation            ConversationFrequency?
-  has_speech_difficulties           Boolean?
-  difficult_sounds                  Json?                        @db.JsonB
-  other_difficult_sound             String?
-  speech_clarity                    SpeechClarity?
-  understands_simple_instructions   InstructionUnderstanding?
-  follows_sequential_instructions   SequentialInstructionAbility?
-  distinguishes_sounds              Boolean?
-  responds_to_name                  NameResponse?
-  speech_therapy_history            SpeechTherapyHistory?
-  has_hearing_assessment            Boolean?
-  status                            QuestionnaireStatus          @default(IN_PROGRESS)
-  is_completed                      Boolean                      @default(false)
-  completed_at                      DateTime?
-  created_at                        DateTime                     @default(now())
-  updated_at                        DateTime                     @updatedAt
+  id                              String                        @id @default(uuid()) @db.Uuid
+  child_id                        String                        @unique @db.Uuid
+  speaks_arabic                   Boolean?
+  expression_method               ExpressionMethod?
+  initiates_conversation          ConversationFrequency?
+  has_speech_difficulties         Boolean?
+  difficult_sounds                Json?                         @db.JsonB
+  other_difficult_sound           String?
+  speech_clarity                  SpeechClarity?
+  understands_simple_instructions InstructionUnderstanding?
+  follows_sequential_instructions SequentialInstructionAbility?
+  distinguishes_sounds            Boolean?
+  responds_to_name                NameResponse?
+  speech_therapy_history          SpeechTherapyHistory?
+  has_hearing_assessment          Boolean?
+  status                          QuestionnaireStatus           @default(IN_PROGRESS)
+  is_completed                    Boolean                       @default(false)
+  completed_at                    DateTime?
+  created_at                      DateTime                      @default(now())
+  updated_at                      DateTime                      @updatedAt
 
   child ChildProfile @relation(fields: [child_id], references: [id], onDelete: Cascade)
 
@@ -154,8 +154,8 @@ model ChildQuestionnaire {
 }
 
 model Planet {
-  id        String   @id @default(uuid()) @db.Uuid
-  planet_no Int      @unique
+  id        String @id @default(uuid()) @db.Uuid
+  planet_no Int    @unique
   name      String
 
   letters Letter[]
@@ -178,20 +178,62 @@ model Letter {
   @@map("letter")
 }
 
+model LearningPath {
+  id            String   @id @default(uuid()) @db.Uuid
+  title         String
+  description   String?
+  display_order Int      @default(0)
+  is_published  Boolean  @default(false)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  levels Level[]
+
+  @@index([is_published, display_order])
+  @@map("learning_path")
+}
+
+model Level {
+  id               String   @id @default(uuid()) @db.Uuid
+  learning_path_id String   @db.Uuid
+  title            String
+  description      String?
+  sequence_no      Int
+  is_published     Boolean  @default(false)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  learning_path LearningPath @relation(fields: [learning_path_id], references: [id], onDelete: Restrict)
+  activities    Activity[]
+
+  @@unique([learning_path_id, sequence_no])
+  @@index([learning_path_id, is_published, sequence_no])
+  @@map("level")
+}
+
 model Activity {
   id            String        @id @default(uuid()) @db.Uuid
-  letter_id     String        @db.Uuid
+  letter_id     String?       @db.Uuid
+  level_id      String?       @db.Uuid
+  title         String?
+  description   String?
   activity_type ActivityType?
   skill_type    SkillType?
   sequence_no   Int?
   content_ref   String?
+  is_published  Boolean       @default(false)
+  created_at    DateTime      @default(now())
+  updated_at    DateTime      @default(now()) @updatedAt
 
-  letter       Letter                   @relation(fields: [letter_id], references: [id], onDelete: Restrict)
+  letter       Letter?                   @relation(fields: [letter_id], references: [id], onDelete: Restrict)
+  level        Level?                    @relation(fields: [level_id], references: [id], onDelete: Restrict)
   target_words TargetWord[]
   attempts     PronunciationAttempt[]
   completions  ChildActivityCompletion[]
 
+  @@unique([level_id, sequence_no])
   @@index([letter_id])
+  @@index([level_id, is_published, sequence_no])
   @@map("activity")
 }
 
@@ -201,7 +243,7 @@ model TargetWord {
   word_text       String
   model_audio_ref String?
 
-  activity Activity              @relation(fields: [activity_id], references: [id], onDelete: Restrict)
+  activity Activity               @relation(fields: [activity_id], references: [id], onDelete: Restrict)
   attempts PronunciationAttempt[]
 
   @@index([activity_id])
@@ -215,7 +257,7 @@ model LearningSession {
   ended_at   DateTime?
   status     SessionStatus @default(IN_PROGRESS)
 
-  child    ChildProfile          @relation(fields: [child_id], references: [id], onDelete: Cascade)
+  child    ChildProfile           @relation(fields: [child_id], references: [id], onDelete: Cascade)
   attempts PronunciationAttempt[]
 
   @@index([child_id])
