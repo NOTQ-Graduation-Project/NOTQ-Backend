@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+export const childAvatarValues = [
+  '/assets/avatars/boy.png',
+  '/assets/avatars/girl.png',
+];
+
+const childAvatarSchema = z.enum(childAvatarValues, {
+  error: 'avatar must be one of the available child avatars',
+});
+
 export const createChildSchema = z.object({
   display_name: z
     .string({ required_error: 'display_name is required' })
@@ -19,6 +28,8 @@ export const createChildSchema = z.object({
     .nullable(),
 
   speaks_arabic: z.boolean().optional(),
+
+  avatar: childAvatarSchema.optional(),
 });
 
 export const updateChildSchema = createChildSchema.partial();

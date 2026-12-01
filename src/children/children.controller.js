@@ -1,5 +1,9 @@
 import prisma from '../db/prisma.js';
-import { createChildSchema, updateChildSchema } from './children.schema.js';
+import {
+  childAvatarValues,
+  createChildSchema,
+  updateChildSchema,
+} from './children.schema.js';
 
 const defaultAvatar = 'DEFAULT_CHILD_AVATAR';
 
@@ -23,7 +27,7 @@ const toChildResponse = (child) => ({
   display_name: child.display_name,
   age: child.age === null ? null : ageFromEnum[child.age],
   speaks_arabic: child.questionnaire?.speaks_arabic ?? null,
-  avatar: defaultAvatar,
+  avatar: child.avatar ?? defaultAvatar,
   screen_time_enabled: child.screen_time_enabled,
   daily_limit_minutes: child.daily_limit_minutes,
 });
@@ -80,6 +84,13 @@ export const getChildren = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+};
+
+export const getChildAvatarOptions = (_req, res) => {
+  res.json({
+    success: true,
+    data: { avatars: childAvatarValues },
+  });
 };
 
 export const getChild = async (req, res, next) => {
