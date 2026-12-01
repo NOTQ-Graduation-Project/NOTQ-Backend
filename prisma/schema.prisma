@@ -114,6 +114,7 @@ model ChildProfile {
   age                 ChildAge?
   screen_time_enabled Boolean   @default(true)
   daily_limit_minutes Int?
+  avatar              String    @default("DEFAULT_CHILD_AVATAR")
 
   parent      Parent                   @relation(fields: [parent_id], references: [id], onDelete: Cascade)
   sessions    LearningSession[]

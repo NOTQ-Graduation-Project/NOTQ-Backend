@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "child_profile"
+ADD COLUMN "avatar" TEXT NOT NULL DEFAULT 'DEFAULT_CHILD_AVATAR';
