@@ -1,0 +1,30 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/register'
+order: 1000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "parent1",
+      "email": "parent1@example.com",
+      "password": "password123",
+      "confirmPassword": "password123"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Register succeeds or returns 409 if test parent already exists', () => {
+        pm.expect(pm.response.code).to.be.oneOf([201, 409]);
+      });
+      if (pm.response.code === 201) {
+        const body = pm.response.json();
+        pm.test('Returns user and token', () => {
+          pm.expect(body.success).to.eql(true);
+          pm.expect(body.data.token).to.be.a('string').and.not.be.empty;
+        });
+        pm.collectionVariables.set('token', body.data.token);
+      }

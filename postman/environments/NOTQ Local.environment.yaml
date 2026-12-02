@@ -1,0 +1,16 @@
+name: NOTQ Local
+values:
+  - key: baseUrl
+    value: 'http://localhost:3000'
+  - key: token
+    value: ''
+  - key: childId
+    value: ''
+  - key: moduleId
+    value: ''
+  - key: levelId
+    value: ''
+  - key: foreignChildId
+    value: ''
+  - key: missingId
+    value: 00000000-0000-4000-8000-000000000000

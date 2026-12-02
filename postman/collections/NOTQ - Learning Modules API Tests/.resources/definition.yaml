@@ -1,0 +1,34 @@
+$kind: collection
+description: Postman tests for the Learning Modules endpoints backed by LearningPath, Level, and Activity. Import the companion environment, select it, and set token + childId before running the Happy path folder. The Happy path requests save moduleId and levelId for subsequent requests.
+variables:
+  - key: baseUrl
+    value: http://localhost:3000
+    disabled: false
+    secret: false
+  - key: token
+    value: ""
+    disabled: false
+    secret: false
+  - key: childId
+    value: ""
+    disabled: false
+    secret: false
+  - key: moduleId
+    value: ""
+    disabled: false
+    secret: false
+  - key: levelId
+    value: ""
+    disabled: false
+    secret: false
+  - key: foreignChildId
+    value: ""
+    disabled: false
+    secret: false
+  - key: missingId
+    value: 00000000-0000-4000-8000-000000000000
+    disabled: false
+    secret: false
+  - key: bearer_token_1bsn
+    secret: true
+    disabled: false

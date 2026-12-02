@@ -1,5 +1,9 @@
 import prisma from '../db/prisma.js';
-import { createChildSchema, updateChildSchema } from './children.schema.js';
+import {
+  childAvatarValues,
+  createChildSchema,
+  updateChildSchema,
+} from './children.schema.js';
 
 const defaultAvatar = 'DEFAULT_CHILD_AVATAR';
 
@@ -85,6 +89,13 @@ export const getChildren = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+};
+
+export const getChildAvatarOptions = (_req, res) => {
+  res.json({
+    success: true,
+    data: { avatars: childAvatarValues },
+  });
 };
 
 export const getChild = async (req, res, next) => {
