@@ -21,13 +21,18 @@ const validateOrThrow = (schema, body) => {
 
 const ageToEnum = { 3: 'THREE', 4: 'FOUR', 5: 'FIVE' };
 const ageFromEnum = { THREE: 3, FOUR: 4, FIVE: 5 };
+const questionnaireSelection = {
+  speaks_arabic: true,
+  is_completed: true,
+};
 
 const toChildResponse = (child) => ({
   id: child.id,
   display_name: child.display_name,
   age: child.age === null ? null : ageFromEnum[child.age],
   speaks_arabic: child.questionnaire?.speaks_arabic ?? null,
-  avatar: child.avatar ?? defaultAvatar,
+  questionnaire_completed: child.questionnaire?.is_completed ?? false,
+  avatar: defaultAvatar,
   screen_time_enabled: child.screen_time_enabled,
   daily_limit_minutes: child.daily_limit_minutes,
 });
@@ -37,7 +42,7 @@ const getOwnedChild = async (childId, parentId) => {
 
   const child = await prisma.childProfile.findUnique({
     where: { id: childId },
-    include: { questionnaire: { select: { speaks_arabic: true } } },
+    include: { questionnaire: { select: questionnaireSelection } },
   });
 
   if (!child) throw error('Child not found', 404);
@@ -64,7 +69,7 @@ export const createChild = async (req, res, next) => {
       }
       return tx.childProfile.findUnique({
         where: { id: created.id },
-        include: { questionnaire: { select: { speaks_arabic: true } } },
+        include: { questionnaire: { select: questionnaireSelection } },
       });
     });
     res.status(201).json({ success: true, data: { child: toChildResponse(child) } });
@@ -78,7 +83,7 @@ export const getChildren = async (req, res, next) => {
     const children = await prisma.childProfile.findMany({
       where: { parent_id: req.user.sub },
       orderBy: { display_name: 'asc' },
-      include: { questionnaire: { select: { speaks_arabic: true } } },
+      include: { questionnaire: { select: questionnaireSelection } },
     });
     res.json({ success: true, data: { children: children.map(toChildResponse) } });
   } catch (err) {
@@ -122,7 +127,7 @@ export const updateChild = async (req, res, next) => {
       }
       return tx.childProfile.findUnique({
         where: { id: req.params.id },
-        include: { questionnaire: { select: { speaks_arabic: true } } },
+        include: { questionnaire: { select: questionnaireSelection } },
       });
     });
     res.json({ success: true, data: { child: toChildResponse(child) } });
