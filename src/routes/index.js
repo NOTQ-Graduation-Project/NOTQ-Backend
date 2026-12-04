@@ -7,6 +7,7 @@ import learningModulesRouter from "../learning-modules/learning-modules.routes.j
 import learningPathsRouter, {
   learningActivitiesRouter,
 } from "../learning-paths/learning-paths.routes.js";
+import planetsRouter from "../planets/planets.routes.js";
 
 const router = Router();
 
@@ -39,6 +40,7 @@ router.use("/auth", authRouter);
 router.use("/children/:childId/learning-modules", learningModulesRouter);
 router.use("/children/:childId/learning-paths", learningPathsRouter);
 router.use("/children/:childId/levels", learningActivitiesRouter);
+router.use("/children/:childId/planets", planetsRouter);
 router.use("/children", childrenRouter);
 router.use("/children/:childId/questionnaire", questionnaireRouter);
 

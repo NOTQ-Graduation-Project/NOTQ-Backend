@@ -1,82 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import { config } from 'dotenv';
+import { PLANETS } from './learning-journey-data.js';
 
 config();
 
 const prisma = new PrismaClient();
 
-const PLANETS = [
-  {
-    planet_no: 1,
-    name: 'كوكب الألف',
-    letters: [
-      { character: 'أ', difficulty_order: 1 },
-      { character: 'ب', difficulty_order: 2 },
-      { character: 'ت', difficulty_order: 3 },
-      { character: 'ث', difficulty_order: 4 },
-    ],
-  },
-  {
-    planet_no: 2,
-    name: 'كوكب الجيم',
-    letters: [
-      { character: 'ج', difficulty_order: 1 },
-      { character: 'ح', difficulty_order: 2 },
-      { character: 'خ', difficulty_order: 3 },
-      { character: 'د', difficulty_order: 4 },
-    ],
-  },
-  {
-    planet_no: 3,
-    name: 'كوكب الذال',
-    letters: [
-      { character: 'ذ', difficulty_order: 1 },
-      { character: 'ر', difficulty_order: 2 },
-      { character: 'ز', difficulty_order: 3 },
-      { character: 'س', difficulty_order: 4 },
-    ],
-  },
-  {
-    planet_no: 4,
-    name: 'كوكب الشين',
-    letters: [
-      { character: 'ش', difficulty_order: 1 },
-      { character: 'ص', difficulty_order: 2 },
-      { character: 'ض', difficulty_order: 3 },
-      { character: 'ط', difficulty_order: 4 },
-    ],
-  },
-  {
-    planet_no: 5,
-    name: 'كوكب الظاء',
-    letters: [
-      { character: 'ظ', difficulty_order: 1 },
-      { character: 'ع', difficulty_order: 2 },
-      { character: 'غ', difficulty_order: 3 },
-      { character: 'ف', difficulty_order: 4 },
-    ],
-  },
-  {
-    planet_no: 6,
-    name: 'كوكب القاف',
-    letters: [
-      { character: 'ق', difficulty_order: 1 },
-      { character: 'ك', difficulty_order: 2 },
-      { character: 'ل', difficulty_order: 3 },
-      { character: 'م', difficulty_order: 4 },
-    ],
-  },
-  {
-    planet_no: 7,
-    name: 'كوكب النون',
-    letters: [
-      { character: 'ن', difficulty_order: 1 },
-      { character: 'هـ', difficulty_order: 2 },
-      { character: 'و', difficulty_order: 3 },
-      { character: 'ي', difficulty_order: 4 },
-    ],
-  },
-];
 const LEARNING_PATH = {
   title: 'تعلم الحروف العربية',
   description: 'مسار تدريبي لتعلم الحروف العربية وممارسة مهارات التعرف والنطق والفهم',
@@ -213,32 +142,43 @@ async function main() {
 
     // 3. Create or find Letters
     for (const letterDef of planetDef.letters) {
-      const {
-        record: letter,
-        created: letterCreated,
-      } = await findOrCreate(
-          prisma.letter,
-          {
+      let letter = await prisma.letter.findFirst({
+        where: { planet_id: planet.id, character: letterDef.character },
+      });
+
+      // Migrate the previously seeded Planet 1 form 'أ' to the requested 'ا'
+      // in place, preserving its UUID and any activity/progress references.
+      if (!letter && planetDef.planet_no === 1 && letterDef.letter_order === 1) {
+        letter = await prisma.letter.findFirst({
+          where: { planet_id: planet.id, character: 'أ' },
+        });
+      }
+
+      const letterCreated = !letter;
+      if (letterCreated) {
+        letter = await prisma.letter.create({
+          data: {
             planet_id: planet.id,
             character: letterDef.character,
-          },
-          {
-            planet_id: planet.id,
-            character: letterDef.character,
-            difficulty_order: letterDef.difficulty_order,
+            letter_order: letterDef.letter_order,
             phoneme: null,
           },
-      );
+        });
+      } else if (
+        letter.character !== letterDef.character ||
+        letter.letter_order !== letterDef.letter_order
+      ) {
+        letter = await prisma.letter.update({
+          where: { id: letter.id },
+          data: {
+            character: letterDef.character,
+            letter_order: letterDef.letter_order,
+          },
+        });
+      }
 
       if (letterCreated) {
         lettersCreated++;
-      } else if (letter.difficulty_order !== letterDef.difficulty_order) {
-        await prisma.letter.update({
-          where: { id: letter.id },
-          data: {
-            difficulty_order: letterDef.difficulty_order,
-          },
-        });
       }
 
       console.log(`  Letter: ${letterDef.character}`);
@@ -260,7 +200,7 @@ async function main() {
         */
 
         const activitySequenceNo =
-            (letterDef.difficulty_order - 1) *
+            (letterDef.letter_order - 1) *
             ACTIVITY_TEMPLATES.length +
             tmpl.sequence_no;
 

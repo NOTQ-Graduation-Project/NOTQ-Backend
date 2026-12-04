@@ -27,6 +27,10 @@ build/
 
 # Tests
 /tests/
+!/tests/
+/tests/*
+!/tests/planets.test.js
+!/tests/learning-journey-data.test.js
 
 # OS files
 .DS_Store
