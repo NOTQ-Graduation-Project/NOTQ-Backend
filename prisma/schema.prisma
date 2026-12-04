@@ -164,17 +164,19 @@ model Planet {
 }
 
 model Letter {
-  id               String  @id @default(uuid()) @db.Uuid
-  planet_id        String  @db.Uuid
-  character        String
-  phoneme          String?
-  difficulty_order Int?
+  id            String  @id @default(uuid()) @db.Uuid
+  planet_id     String  @db.Uuid
+  character     String
+  phoneme       String?
+  letter_order  Int?    @map("difficulty_order")
 
   planet     Planet                @relation(fields: [planet_id], references: [id], onDelete: Restrict)
   activities Activity[]
   progress   ChildLetterProgress[]
 
   @@index([planet_id])
+  @@unique([planet_id, character])
+  @@unique([planet_id, letter_order])
   @@map("letter")
 }
 
