@@ -80,6 +80,7 @@ describe('Children endpoints', () => {
           avatar: 'DEFAULT_CHILD_AVATAR',
           screen_time_enabled: true,
           daily_limit_minutes: 45,
+          questionnaire_completed: false
         },
       },
     });
@@ -130,6 +131,7 @@ describe('Children endpoints', () => {
             avatar: 'DEFAULT_CHILD_AVATAR',
             screen_time_enabled: false,
             daily_limit_minutes: null,
+            questionnaire_completed: false
           },
         ],
       },

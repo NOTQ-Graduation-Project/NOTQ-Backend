@@ -38,7 +38,7 @@ describe('Health and routing endpoints', () => {
     assert.equal(res.status, 200);
     assert.deepEqual(res.body, {
       success: true,
-      message: 'API and database are ready',
+      message: 'Database is ready',
     });
   });
 
