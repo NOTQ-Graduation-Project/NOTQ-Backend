@@ -1,6 +1,0 @@
-workspace:
-  id: 59afa004-4ff3-458b-8586-076fed403df0
-
-cloudResources:
-  collections:
-    ../postman/collections/NOTQ - Learning Modules API Tests: cac68074-186e-47ae-b210-936214d1888a
