@@ -243,6 +243,7 @@ model TargetWord {
   id              String  @id @default(uuid()) @db.Uuid
   activity_id     String  @db.Uuid
   word_text       String
+  lexicon_key     String
   model_audio_ref String?
 
   activity Activity               @relation(fields: [activity_id], references: [id], onDelete: Restrict)

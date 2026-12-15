@@ -6,10 +6,10 @@ import { postPronunciationAttempt } from './pronunciation-attempts.controller.js
 import { validatePronunciationRequest } from './pronunciation-attempts.validation.js';
 import { uploadAudio } from './pronunciation-attempts.upload.js';
 
-const router = Router();
+const router = Router({ mergeParams: true });
 
 router.post(
-  '/children/:childId/sessions/:sessionId/pronunciation-attempts',
+  '/',
   authenticate,
   uploadAudio,
   validatePronunciationRequest,
