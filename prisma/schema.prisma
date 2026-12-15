@@ -34,7 +34,6 @@ enum QualityStatus {
 enum OutcomeStatus {
   CORRECT
   INCORRECT
-  INCONCLUSIVE
 }
 
 enum ExpressionMethod {
@@ -164,19 +163,19 @@ model Planet {
 }
 
 model Letter {
-  id            String  @id @default(uuid()) @db.Uuid
-  planet_id     String  @db.Uuid
-  character     String
-  phoneme       String?
-  letter_order  Int?    @map("difficulty_order")
+  id           String  @id @default(uuid()) @db.Uuid
+  planet_id    String  @db.Uuid
+  character    String
+  phoneme      String?
+  letter_order Int?    @map("difficulty_order")
 
   planet     Planet                @relation(fields: [planet_id], references: [id], onDelete: Restrict)
   activities Activity[]
   progress   ChildLetterProgress[]
 
-  @@index([planet_id])
   @@unique([planet_id, character])
   @@unique([planet_id, letter_order])
+  @@index([planet_id])
   @@map("letter")
 }
 
@@ -215,25 +214,26 @@ model Level {
 
 model Activity {
   id            String        @id @default(uuid()) @db.Uuid
-  letter_id     String?       @db.Uuid
+  letter_id     String        @db.Uuid
   level_id      String?       @db.Uuid
   title         String?
   description   String?
   activity_type ActivityType?
   skill_type    SkillType?
-  sequence_no   Int?
+  sequence_no   Int
   content_ref   String?
   is_published  Boolean       @default(false)
   created_at    DateTime      @default(now())
   updated_at    DateTime      @default(now()) @updatedAt
 
-  letter       Letter?                   @relation(fields: [letter_id], references: [id], onDelete: Restrict)
+  letter       Letter                    @relation(fields: [letter_id], references: [id], onDelete: Restrict)
   level        Level?                    @relation(fields: [level_id], references: [id], onDelete: Restrict)
-  target_words TargetWord[]
+  target_words TargetWord?
   attempts     PronunciationAttempt[]
   completions  ChildActivityCompletion[]
 
   @@unique([level_id, sequence_no])
+  @@unique([letter_id, sequence_no])
   @@index([letter_id])
   @@index([level_id, is_published, sequence_no])
   @@map("activity")
@@ -248,7 +248,7 @@ model TargetWord {
   activity Activity               @relation(fields: [activity_id], references: [id], onDelete: Restrict)
   attempts PronunciationAttempt[]
 
-  @@index([activity_id])
+  @@unique([activity_id])
   @@map("target_word")
 }
 
@@ -267,22 +267,21 @@ model LearningSession {
 }
 
 model PronunciationAttempt {
-  id             String         @id @default(uuid()) @db.Uuid
-  session_id     String         @db.Uuid
-  activity_id    String         @db.Uuid
-  word_id        String?        @db.Uuid
-  recording_url  String?
-  quality_status QualityStatus
-  outcome        OutcomeStatus?
-  score          Float?
-  confidence     Float?
-  attempt_no     Int
-  created_at     DateTime       @default(now())
+  id                 String          @id @default(uuid()) @db.Uuid
+  session_id         String          @db.Uuid
+  activity_id        String          @db.Uuid
+  word_id            String          @db.Uuid
+  outcome            OutcomeStatus
+  score              Float
+  attempt_no         Int
+  pass_threshold     Float
+  created_at         DateTime        @default(now())
+  evaluation_details Json?           @db.JsonB
+  session            LearningSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  activity           Activity        @relation(fields: [activity_id], references: [id], onDelete: Restrict)
+  target_word        TargetWord      @relation(fields: [word_id], references: [id], onDelete: Restrict)
 
-  session     LearningSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
-  activity    Activity        @relation(fields: [activity_id], references: [id], onDelete: Restrict)
-  target_word TargetWord?     @relation(fields: [word_id], references: [id], onDelete: SetNull)
-
+  @@unique([session_id, activity_id, attempt_no])
   @@index([session_id])
   @@index([activity_id])
   @@index([word_id])
