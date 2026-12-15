@@ -3,14 +3,14 @@ import prisma from "../db/prisma.js";
 import authRouter from "../auth/auth.routes.js";
 import childrenRouter from "../children/children.routes.js";
 import questionnaireRouter from "../questionnaire/questionnaire.routes.js";
-import learningModulesRouter from "../learning-modules/learning-modules.routes.js";
 import learningPathsRouter, {
   learningActivitiesRouter,
 } from "../learning-paths/learning-paths.routes.js";
 import planetsRouter from "../planets/planets.routes.js";
 import sessionsRouter from '../sessions/sessions.routes.js';
+import pronunciationAttemptsRoutes from '../pronunciation-attempts/pronunciation-attempts.routes.js';
 
-const router = Router();
+const router = Router({ mergeParams: true });
 
 // Health check
 router.get("/health", (_req, res) => {
@@ -36,9 +36,12 @@ router.get("/health/ready", async (_req, res) => {
     });
   }
 });
+router.use(
+    '/children/:childId/sessions/:sessionId/pronunciation-attempts',
+    pronunciationAttemptsRoutes
+);
 
 router.use("/auth", authRouter);
-router.use("/children/:childId/learning-modules", learningModulesRouter);
 router.use("/children/:childId/learning-paths", learningPathsRouter);
 router.use("/children/:childId/levels", learningActivitiesRouter);
 router.use("/children/:childId/planets", planetsRouter);
