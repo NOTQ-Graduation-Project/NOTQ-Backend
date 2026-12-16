@@ -1,5 +1,5 @@
 import * as repository from './pronunciation-attempts.repository.js';
-import { evaluateWithModel, AIServiceError } from '../integrations/ai/ai.client.js';
+import { evaluateWithModel, AIServiceError } from '../integrations/AI/ai.client.js';
 import {
   buildEvaluationDetails,
   getOutcome,

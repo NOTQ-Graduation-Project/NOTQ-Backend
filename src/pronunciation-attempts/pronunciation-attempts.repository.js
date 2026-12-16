@@ -1,6 +1,4 @@
-// Assumption: this project exports the PrismaClient instance as the default
-// export from src/config/prisma.js. Change this import to match your project.
-import prisma from '../config/prisma.js';
+import prisma from '../db/prisma.js';
 
 export async function findChildOwnedByParent({ childId, parentId }) {
   return prisma.childProfile.findFirst({
