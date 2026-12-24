@@ -8,7 +8,11 @@ export class PronunciationError extends Error {
 }
 
 export function getPassThreshold() {
-  const rawValue = process.env.PRONUNCIATION_PASS_THRESHOLD ?? '65';
+  const envValue = process.env.PRONUNCIATION_PASS_THRESHOLD;
+  const rawValue =
+    envValue === undefined || envValue === null || String(envValue).trim() === ''
+      ? '65'
+      : String(envValue).trim();
   const threshold = Number(rawValue);
 
   if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100) {
@@ -22,12 +26,7 @@ export function getPassThreshold() {
 }
 
 export function getOutcome(aiResult, passThreshold) {
-  // Prefer the model's explicit decision when it is present.
-  // If the model omits is_passed, use the backend-configured threshold.
-  const isPassed = typeof aiResult.is_passed === 'boolean'
-    ? aiResult.is_passed
-    : aiResult.overall_score >= passThreshold;
-
+  const isPassed = aiResult.overall_score >= passThreshold;
   return isPassed ? 'CORRECT' : 'INCORRECT';
 }
 

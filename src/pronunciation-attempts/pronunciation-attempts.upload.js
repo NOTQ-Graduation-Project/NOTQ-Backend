@@ -1,7 +1,12 @@
+import path from 'node:path';
 import multer from 'multer';
 import { PronunciationError } from './pronunciation-attempts.domain.js';
 
-const MAX_AUDIO_SIZE_MB = Number(process.env.MAX_AUDIO_SIZE_MB ?? 10);
+const rawMaxAudioSizeMb = process.env.MAX_AUDIO_SIZE_MB;
+const MAX_AUDIO_SIZE_MB =
+  rawMaxAudioSizeMb === undefined || rawMaxAudioSizeMb === null || String(rawMaxAudioSizeMb).trim() === ''
+    ? 10
+    : Number(rawMaxAudioSizeMb);
 const MAX_AUDIO_SIZE_BYTES = MAX_AUDIO_SIZE_MB * 1024 * 1024;
 
 if (!Number.isFinite(MAX_AUDIO_SIZE_MB) || MAX_AUDIO_SIZE_MB <= 0) {
@@ -21,6 +26,11 @@ const allowedMimeTypes = new Set([
 
 const allowedExtensions = new Set(['.wav', '.mp3', '.m4a', '.webm']);
 
+function normalizeMimeType(mimetype) {
+  if (typeof mimetype !== 'string') return '';
+  return mimetype.split(';')[0].trim().toLowerCase();
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -28,11 +38,10 @@ const upload = multer({
     files: 1,
   },
   fileFilter(req, file, callback) {
-    const extension = file.originalname
-      .slice(file.originalname.lastIndexOf('.'))
-      .toLowerCase();
+    const extension = path.extname(file.originalname || '').toLowerCase();
+    const baseMimeType = normalizeMimeType(file.mimetype);
 
-    if (!allowedMimeTypes.has(file.mimetype) || !allowedExtensions.has(extension)) {
+    if (!allowedMimeTypes.has(baseMimeType) || !allowedExtensions.has(extension)) {
       return callback(new PronunciationError(
         'Unsupported audio format. Allowed formats: wav, mp3, m4a, webm.',
         { statusCode: 415, code: 'UNSUPPORTED_AUDIO_TYPE' },
@@ -68,6 +77,10 @@ export function uploadAudio(req, res, next) {
       });
     }
 
-    return next(error);
+    return res.status(400).json({
+      success: false,
+      errorCode: 'MALFORMED_MULTIPART_REQUEST',
+      message: 'Malformed multipart form-data request.',
+    });
   });
 }

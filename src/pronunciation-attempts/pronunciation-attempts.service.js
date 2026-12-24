@@ -1,11 +1,23 @@
 import * as repository from './pronunciation-attempts.repository.js';
-import { evaluateWithModel, AIServiceError } from '../integrations/ai/ai.client.js';
+import { evaluateWithModel, AIServiceError } from '../integrations/AI/ai.client.js';
 import {
   buildEvaluationDetails,
   getOutcome,
   getPassThreshold,
   PronunciationError,
 } from './pronunciation-attempts.domain.js';
+
+function isActivityPublished(activity) {
+  if (!activity?.is_published) {
+    return false;
+  }
+
+  if (activity.level) {
+    return Boolean(activity.level.is_published && activity.level.learning_path?.is_published);
+  }
+
+  return true;
+}
 
 export async function createPronunciationAttempt({
   parentId,
@@ -19,6 +31,13 @@ export async function createPronunciationAttempt({
     throw new PronunciationError('The audio file is required.', {
       statusCode: 400,
       code: 'AUDIO_REQUIRED',
+    });
+  }
+
+  if (audioFile.buffer.length === 0 || audioFile.size === 0) {
+    throw new PronunciationError('The audio file cannot be empty.', {
+      statusCode: 400,
+      code: 'AUDIO_EMPTY',
     });
   }
 
@@ -47,19 +66,39 @@ export async function createPronunciationAttempt({
     });
   }
 
-  const activityAndWord = await repository.findPublishedActivityAndWord({
-    activityId,
-    wordId,
-  });
+  const activity = await repository.findActivityForPronunciation(activityId);
 
-  if (!activityAndWord) {
+  if (!isActivityPublished(activity)) {
     throw new PronunciationError('The activity or target word is invalid or unpublished.', {
       statusCode: 404,
       code: 'ACTIVITY_OR_WORD_NOT_FOUND',
     });
   }
 
-  if (!activityAndWord.lexiconKey) {
+  if (activity.activity_type !== 'WORD_PRONUNCIATION') {
+    throw new PronunciationError('This activity is not a pronunciation activity.', {
+      statusCode: 400,
+      code: 'INVALID_ACTIVITY_TYPE',
+    });
+  }
+
+  if (!activity.target_words) {
+    throw new PronunciationError('The activity or target word is invalid or unpublished.', {
+      statusCode: 404,
+      code: 'ACTIVITY_OR_WORD_NOT_FOUND',
+    });
+  }
+
+  if (activity.target_words.id !== wordId) {
+    throw new PronunciationError('The target word does not belong to this activity.', {
+      statusCode: 400,
+      code: 'INVALID_TARGET_WORD',
+    });
+  }
+
+  const lexiconKey = activity.target_words.lexicon_key?.trim();
+
+  if (!lexiconKey) {
     throw new PronunciationError('The target word has no AI lexicon key configured.', {
       statusCode: 500,
       code: 'LEXICON_KEY_NOT_CONFIGURED',
@@ -72,8 +111,7 @@ export async function createPronunciationAttempt({
   try {
     aiResult = await evaluateWithModel({
       audioFile,
-      lexiconKey: activityAndWord.lexiconKey,
-      passThreshold,
+      lexiconKey,
     });
   } catch (error) {
     if (error instanceof AIServiceError) {
@@ -118,10 +156,13 @@ export async function createPronunciationAttempt({
 
   const outcome = getOutcome(aiResult, passThreshold);
 
-  const attempt = await repository.createAttemptWithNextNumber({
+  const { attempt, progress } = await repository.createAttemptAndRecordProgress({
+    childId,
     sessionId,
-    activityId,
-    wordId,
+    planetId: activity.letter.planet_id,
+    letterId: activity.letter_id,
+    activityId: activity.id,
+    wordId: activity.target_words.id,
     outcome,
     score: aiResult.overall_score,
     passThreshold,
@@ -135,5 +176,6 @@ export async function createPronunciationAttempt({
     score: attempt.score,
     attemptNo: attempt.attempt_no,
     createdAt: attempt.created_at,
+    progress,
   };
 }

@@ -9,9 +9,21 @@ export class AIServiceError extends Error {
   }
 }
 
+function getOptionalEnv(name, fallback) {
+  const rawValue = process.env[name];
+  if (rawValue === undefined || rawValue === null || String(rawValue).trim() === '') {
+    return fallback;
+  }
+  return String(rawValue).trim();
+}
+
+function isTimeoutError(error) {
+  return error?.name === 'TimeoutError' || error?.name === 'AbortError';
+}
+
 function getAiEndpoint() {
-  const baseUrl = process.env.AI_SERVICE_URL;
-  const endpointPath = process.env.AI_EVALUATE_PATH ?? '/model/evaluate';
+  const baseUrl = getOptionalEnv('AI_SERVICE_URL', '');
+  const endpointPath = getOptionalEnv('AI_EVALUATE_PATH', '/model/evaluate');
 
   if (!baseUrl) {
     throw new AIServiceError('AI_SERVICE_URL is not configured.', {
@@ -20,12 +32,19 @@ function getAiEndpoint() {
     });
   }
 
-  return new URL(endpointPath, baseUrl).toString();
+  try {
+    return new URL(endpointPath, baseUrl).toString();
+  } catch {
+    throw new AIServiceError('AI_SERVICE_URL or AI_EVALUATE_PATH is invalid.', {
+      statusCode: 500,
+      code: 'INVALID_AI_CONFIG',
+    });
+  }
 }
 
-export async function evaluateWithModel({ audioFile, lexiconKey, passThreshold }) {
+export async function evaluateWithModel({ audioFile, lexiconKey }) {
   const endpoint = getAiEndpoint();
-  const timeoutMs = Number(process.env.AI_REQUEST_TIMEOUT_MS ?? 30000);
+  const timeoutMs = Number(getOptionalEnv('AI_REQUEST_TIMEOUT_MS', '30000'));
 
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     throw new AIServiceError('AI_REQUEST_TIMEOUT_MS must be a positive number.', {
@@ -41,7 +60,6 @@ export async function evaluateWithModel({ audioFile, lexiconKey, passThreshold }
 
   formData.append('audio', audioBlob, audioFile.originalname || 'recording');
   formData.append('lexicon_key', lexiconKey);
-  formData.append('pass_threshold', String(passThreshold));
 
   let response;
 
@@ -52,7 +70,7 @@ export async function evaluateWithModel({ audioFile, lexiconKey, passThreshold }
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
-    const isTimeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    const isTimeout = isTimeoutError(error);
 
     throw new AIServiceError(
       isTimeout
@@ -65,10 +83,34 @@ export async function evaluateWithModel({ audioFile, lexiconKey, passThreshold }
     );
   }
 
+  let responseText;
+  try {
+    responseText = await response.text();
+  } catch (error) {
+    const isTimeout = isTimeoutError(error);
+
+    throw new AIServiceError(
+      isTimeout
+        ? 'The pronunciation service timed out.'
+        : 'Could not read response from the pronunciation service.',
+      {
+        statusCode: isTimeout ? 504 : 503,
+        code: isTimeout ? 'AI_SERVICE_TIMEOUT' : 'AI_SERVICE_UNAVAILABLE',
+      },
+    );
+  }
+
   let payload;
   try {
-    payload = await response.json();
+    payload = JSON.parse(responseText);
   } catch {
+    if (!response.ok) {
+      throw new AIServiceError(`Pronunciation service returned HTTP ${response.status}.`, {
+        statusCode: 502,
+        code: 'AI_HTTP_ERROR',
+      });
+    }
+
     throw new AIServiceError('The pronunciation service returned a non-JSON response.', {
       statusCode: 502,
       code: 'INVALID_AI_RESPONSE',
@@ -79,6 +121,13 @@ export async function evaluateWithModel({ audioFile, lexiconKey, passThreshold }
   try {
     parsedPayload = parseAiResponse(payload);
   } catch {
+    if (!response.ok) {
+      throw new AIServiceError(`Pronunciation service returned HTTP ${response.status}.`, {
+        statusCode: 502,
+        code: 'AI_HTTP_ERROR',
+      });
+    }
+
     throw new AIServiceError('The pronunciation service response does not match the expected contract.', {
       statusCode: 502,
       code: 'INVALID_AI_RESPONSE',

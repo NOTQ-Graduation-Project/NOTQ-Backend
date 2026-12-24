@@ -22,6 +22,12 @@ export const authenticate = (req, res, next) => {
       throw err;
     }
 
+    if (typeof payload?.sub !== 'string' || payload.sub.trim().length === 0) {
+      const err = new Error('Invalid or expired token');
+      err.statusCode = 401;
+      throw err;
+    }
+
     req.user = { sub: payload.sub };
     next();
   } catch (err) {

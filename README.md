@@ -1,128 +1,235 @@
 # NOTQ Backend
 
-Backend REST API for the NOTQ mobile application, built with Node.js, Express.js, Prisma ORM, and PostgreSQL.
+Backend REST API for the NOTQ Arabic pronunciation-learning application for children, built with Node.js, Express.js v5, Prisma ORM v6, and PostgreSQL.
 
 ## Tech Stack
 
-- **Runtime:** Node.js v23 (LTS recommended)
+- **Runtime:** Node.js (ESM)
 - **Framework:** Express.js v5
 - **ORM:** Prisma v6 (with Prisma Migrate)
-- **Database:** PostgreSQL (Neon cloud in production, local in development)
-- **Auth:** JWT (jsonwebtoken) + bcrypt
+- **Database:** PostgreSQL
+- **Auth:** JWT (`jsonwebtoken`) + `bcryptjs`
 - **Validation:** Zod
+- **File Uploads:** Multer (in-memory audio uploads)
 - **Security:** Helmet, CORS
-- **Hosting:** Render (auto-deploy from GitHub `main`)
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) LTS or current
+- [Node.js](https://nodejs.org/) LTS
 - npm (bundled with Node.js)
 - Git
-- A local PostgreSQL instance **or** a [Neon](https://neon.tech) database for development
+- A PostgreSQL database (local PostgreSQL or [Neon](https://neon.tech))
 
 ## Getting Started
 
-### 1. Clone the repository
+### 1. Clone and install dependencies
 
 ```bash
 git clone https://github.com/NOTQ-Graduation-Project/NOTQ-Backend
 cd NOTQ-Backend
-```
-
-### 2. Install dependencies
-
-```bash
 npm install
 ```
 
-### 3. Configure environment variables
+### 2. Configure environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and fill in the required values. See `.env.example` for descriptions.
-**Never commit your `.env` file or any secrets to Git.**
+Edit `.env` and fill in your local values. **Never commit `.env` or secrets to Git.**
 
-### 4. Run database migrations
+### 3. Initialize database, apply migrations, and generate Prisma Client
 
 ```bash
 npx prisma migrate deploy
+npx prisma generate
 ```
 
-### 5. Start the development server
+### 4. Seed curriculum data
 
 ```bash
+npm run db:seed
+```
+
+> Note: `prisma/seed.js` creates the initial `LearningPath`, 7 `Planet`s, 7 `Level`s, 28 `Letter`s, and 84 `Activity` rows with `is_published: false` by default (preserving existing `is_published` and `content_ref` values on re-runs). Target words (`TargetWord`) and publication flags must be populated/published before pronunciation endpoints treat those activities as live.
+
+### 5. Start the server
+
+```bash
+# Development (with nodemon)
 npm run dev
-```
 
-### 6. Start the production server
-
-```bash
+# Production
 npm start
 ```
 
-## API Endpoints
+## Available Scripts
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/health` | Health check |
-| POST | `/api/auth/register` | Register a new parent account |
-| POST | `/api/auth/login` | Log in and receive a JWT |
-
-## Project Structure
-
-```
-prisma/
-├── schema.prisma         # Prisma schema
-└── migrations/           # Committed migration history
-
-src/
-├── app.js                # Express app setup (middleware, routes)
-├── server.js             # HTTP server entry point
-├── auth/
-│   ├── auth.controller.js
-│   ├── auth.routes.js
-│   └── auth.schema.js    # Zod validation schemas
-├── config/
-│   └── env.js            # Environment variable loading & validation
-├── db/
-│   └── prisma.js         # Prisma Client singleton
-├── middleware/
-│   ├── error-handler.js  # Global error handler
-│   └── not-found.js      # 404 handler
-└── routes/
-    └── index.js          # Root API router
-```
+| Script | Command | Description |
+|---|---|---|
+| `npm run dev` | `nodemon src/server.js` | Start server with hot reload |
+| `npm start` | `node src/server.js` | Start production server |
+| `npm run build` | `prisma generate` | Generate Prisma Client |
+| `npm run db:migrate:deploy` | `prisma migrate deploy` | Apply committed Prisma migrations |
+| `npm run db:seed` | `node prisma/seed.js` | Seed planets, letters, levels, and activities |
+| `npm test` | `node --test tests/*.test.js` | Run unit & HTTP endpoint test suite (offline, mocked DB/AI) |
+| `npm run test:db` | `node --test scripts/db-integration.mjs` | Run integration & concurrency tests against PostgreSQL |
+| `npm run test:watch` | `node --test --watch` | Watch mode for tests |
 
 ## Environment Variables
 
-| Variable | Required | Description |
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `PORT` | No | `3000` | HTTP port |
+| `NODE_ENV` | No | `development` | `development`, `test`, or `production` |
+| `DATABASE_URL` | **Yes** | — | PostgreSQL connection string |
+| `DIRECT_URL` | **Yes** | — | Direct PostgreSQL connection string for Prisma migrations |
+| `CORS_ORIGIN` | No | allow all | Comma-separated allowed CORS origins |
+| `JWT_SECRET` | **Yes** | — | Secret key used to sign and verify parent JWTs |
+| `JWT_EXPIRES_IN` | No | `7d` | JWT expiration duration |
+| `AI_SERVICE_URL` | Pronunciation only | — | Base URL of the external AI pronunciation evaluation service |
+| `AI_EVALUATE_PATH` | No | `/model/evaluate` | Evaluation endpoint path on the AI service |
+| `AI_REQUEST_TIMEOUT_MS` | No | `30000` | HTTP request & body-read timeout in milliseconds |
+| `PRONUNCIATION_PASS_THRESHOLD` | No | `65` | Backend score threshold (`0..100`) to mark an attempt `CORRECT` |
+| `MAX_AUDIO_SIZE_MB` | No | `10` | Maximum uploaded audio file size in MB |
+
+## Main API Endpoints
+
+All child-scoped endpoints require `Authorization: Bearer <parent-jwt>`.
+
+| Method | Path | Description |
 |---|---|---|
-| `PORT` | No | HTTP port (default: 3000) |
-| `NODE_ENV` | No | `development` or `production` |
-| `DATABASE_URL` | **Yes** | PostgreSQL connection string (pooled on Neon) |
-| `DIRECT_URL` | **Yes** | PostgreSQL direct connection string (required for Prisma migrations on Neon) |
-| `CORS_ORIGIN` | No | Comma-separated allowed origins (e.g. `https://app.example.com`). Leave blank to allow all origins in development. |
-| `JWT_SECRET` | **Yes** | Secret key for signing JWTs |
-| `JWT_EXPIRES_IN` | No | JWT expiry (default: `7d`) |
+| `GET` | `/api/health` | Liveness check |
+| `GET` | `/api/health/ready` | Database connectivity check |
+| `POST` | `/api/auth/register` | Register a parent account |
+| `POST` | `/api/auth/login` | Log in and receive a JWT |
+| `GET` / `POST` | `/api/children` | List or create child profiles |
+| `GET` | `/api/children/avatar-options` | List available child avatar paths |
+| `GET` / `PATCH` / `DELETE` | `/api/children/:id` | Get, update, or delete an owned child |
+| `GET` / `POST` | `/api/children/:childId/questionnaire` | Get or save questionnaire draft |
+| `POST` | `/api/children/:childId/questionnaire/complete` | Mark questionnaire completed |
+| `POST` | `/api/children/:childId/questionnaire/skip` | Skip questionnaire |
+| `GET` | `/api/children/:childId/learning-paths` | List published learning paths |
+| `GET` | `/api/children/:childId/learning-paths/:pathId` | Get a published learning path |
+| `GET` | `/api/children/:childId/learning-paths/:pathId/levels` | List published levels in a path |
+| `GET` | `/api/children/:childId/levels/:levelId/activities` | List published activities in a level |
+| `GET` | `/api/children/:childId/planets` | Get planet unlock statuses (`Unlocked` / `Locked`) |
+| `GET` | `/api/children/:childId/progress` | Get full child progress overview (overall, planets, letters, activities) |
+| `GET` / `POST` | `/api/children/:childId/sessions` | List or start a learning session |
+| `GET` | `/api/children/:childId/sessions/active` | Get current active `IN_PROGRESS` session |
+| `GET` | `/api/children/:childId/sessions/:sessionId` | Get session details |
+| `PATCH` | `/api/children/:childId/sessions/:sessionId/complete` | Complete an active session |
+| `PATCH` | `/api/children/:childId/sessions/:sessionId/abandon` | Abandon an active session |
+| `POST` | `/api/children/:childId/sessions/:sessionId/pronunciation-attempts` | Upload audio for AI evaluation, store counted attempt, and update progress |
 
-## Deployment (Render)
+### Example: `GET /api/children/:childId/progress`
 
-The project is configured for [Render](https://render.com) via `render.yaml`.
+Response (`200 OK`):
 
-| Setting | Value |
-|---|---|
-| **Build Command** | `npm ci && npm run build` |
-| **Start Command** | `npm start` |
-| **Build script** | `prisma generate && prisma migrate deploy` |
+```json
+{
+  "success": true,
+  "data": {
+    "childId": "33333333-3333-4333-8333-333333333333",
+    "overall": {
+      "totalPlanets": 1,
+      "completedPlanets": 0,
+      "totalLetters": 2,
+      "completedLetters": 1,
+      "totalActivities": 4,
+      "completedActivities": 3,
+      "completionPercentage": 75
+    },
+    "planets": [
+      {
+        "planetId": "aaaa0000-0000-4000-8000-000000000001",
+        "planetNo": 1,
+        "name": "كوكب الألف",
+        "totalLetters": 2,
+        "completedLetters": 1,
+        "totalActivities": 4,
+        "completedActivities": 3,
+        "completionPercentage": 75,
+        "isCompleted": false,
+        "letters": [
+          {
+            "letterId": "bbbb0000-0000-4000-8000-000000000001",
+            "character": "ا",
+            "phoneme": null,
+            "letterOrder": 1,
+            "totalActivities": 3,
+            "completedActivities": 3,
+            "completionPercentage": 100,
+            "isCompleted": true,
+            "starAwardedAt": "2026-12-24T12:00:00.000Z",
+            "activities": [
+              {
+                "activityId": "cccc0000-0000-4000-8000-000000000001",
+                "title": "التعرف على الحرف - ا",
+                "activityType": "LETTER_RECOGNITION",
+                "skillType": "RECOGNITION",
+                "sequenceNo": 1,
+                "isCompleted": true,
+                "completedAt": "2026-12-24T11:50:00.000Z"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+```
 
-Add `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, and `CORS_ORIGIN` in the Render dashboard (never commit them).
+### Example: `POST /api/children/:childId/sessions/:sessionId/pronunciation-attempts`
 
-## Development Guidelines
+Multipart form-data fields: `activityId` (UUID), `wordId` (UUID), `audio` (`.wav`, `.mp3`, `.m4a`, or `.webm` file).
 
-- Create a separate branch for each feature or task.
-- Use meaningful commit messages.
-- Open a Pull Request before merging into `main`.
-- **Do not commit `.env`, credentials, or other sensitive data.**
-- Keep this README updated as the project evolves.
+Response (`201 Created`):
+
+```json
+{
+  "success": true,
+  "status": "success",
+  "outcome": "CORRECT",
+  "attemptId": "99999999-9999-4999-8999-999999999999",
+  "score": 88,
+  "attemptNo": 1,
+  "progress": {
+    "activityId": "cccc0000-0000-4000-8000-000000000002",
+    "activityCompleted": true,
+    "newlyCompleted": true,
+    "completedAt": "2026-12-24T12:00:00.000Z",
+    "letter": {
+      "letterId": "bbbb0000-0000-4000-8000-000000000001",
+      "character": "ا",
+      "completedActivities": 1,
+      "totalActivities": 3,
+      "completionPercentage": 33.33,
+      "isCompleted": false,
+      "starAwardedAt": null
+    },
+    "planet": {
+      "planetId": "aaaa0000-0000-4000-8000-000000000001",
+      "planetNo": 1,
+      "completedLetters": 0,
+      "totalLetters": 4,
+      "completedActivities": 1,
+      "totalActivities": 12,
+      "completionPercentage": 8.33,
+      "isCompleted": false
+    },
+    "overall": {
+      "totalPlanets": 7,
+      "completedPlanets": 0,
+      "totalLetters": 28,
+      "completedLetters": 0,
+      "totalActivities": 84,
+      "completedActivities": 1,
+      "completionPercentage": 1.19
+    }
+  }
+}
+```
+
+See [QUESTIONNAIRE_API.md](file:///home/badoora/Documents/Coding/NOTQ-Backend/QUESTIONNAIRE_API.md) for questionnaire contracts and [PROJECT_HANDOFF.md](file:///home/badoora/Documents/Coding/NOTQ-Backend/PROJECT_HANDOFF.md) for detailed architecture and continuation notes.
