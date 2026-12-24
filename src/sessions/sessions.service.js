@@ -35,7 +35,15 @@ export const startSession = async (childId, parentId) => {
 
     assertCanStartSession(activeSession);
 
-    return repository.createSession(childId);
+    try {
+        return await repository.createSession(childId);
+    } catch (error) {
+        if (error?.code === 'P2002') {
+            throw conflictError('The child already has an active learning session.');
+        }
+
+        throw error;
+    }
 };
 
 export const getActiveSession = async (childId, parentId) => {

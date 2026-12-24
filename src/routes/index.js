@@ -7,6 +7,7 @@ import learningPathsRouter, {
   learningActivitiesRouter,
 } from "../learning-paths/learning-paths.routes.js";
 import planetsRouter from "../planets/planets.routes.js";
+import progressRouter from "../progress/progress.routes.js";
 import sessionsRouter from '../sessions/sessions.routes.js';
 import pronunciationAttemptsRoutes from '../pronunciation-attempts/pronunciation-attempts.routes.js';
 
@@ -45,6 +46,7 @@ router.use("/auth", authRouter);
 router.use("/children/:childId/learning-paths", learningPathsRouter);
 router.use("/children/:childId/levels", learningActivitiesRouter);
 router.use("/children/:childId/planets", planetsRouter);
+router.use("/children/:childId/progress", progressRouter);
 router.use("/children", childrenRouter);
 router.use("/children/:childId/questionnaire", questionnaireRouter);
 router.use('/children/:childId/sessions', sessionsRouter);

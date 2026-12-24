@@ -32,7 +32,7 @@ const toChildResponse = (child) => ({
   age: child.age === null ? null : ageFromEnum[child.age],
   speaks_arabic: child.questionnaire?.speaks_arabic ?? null,
   questionnaire_completed: child.questionnaire?.is_completed ?? false,
-  avatar: defaultAvatar,
+  avatar: child.avatar ?? defaultAvatar,
   screen_time_enabled: child.screen_time_enabled,
   daily_limit_minutes: child.daily_limit_minutes,
 });

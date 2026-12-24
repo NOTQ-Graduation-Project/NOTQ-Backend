@@ -34,10 +34,28 @@ export const register = async (req, res, next) => {
     }
 
     const password_hash = await bcrypt.hash(password, 12);
-    const parent = await prisma.parent.create({
-      data: { username, email, password_hash },
-      select: { id: true, username: true, email: true, created_at: true },
-    });
+    let parent;
+    try {
+      parent = await prisma.parent.create({
+        data: { username, email, password_hash },
+        select: { id: true, username: true, email: true, created_at: true },
+      });
+    } catch (createError) {
+      if (createError?.code === 'P2002') {
+        const target = Array.isArray(createError.meta?.target)
+          ? createError.meta.target.join(',')
+          : String(createError.meta?.target ?? '');
+        const message = target.includes('username')
+          ? 'Username is already taken'
+          : target.includes('email')
+            ? 'Email is already taken'
+            : 'Email or username is already taken';
+        const conflict = new Error(message);
+        conflict.statusCode = 409;
+        throw conflict;
+      }
+      throw createError;
+    }
 
     res.status(201).json({
       success: true,

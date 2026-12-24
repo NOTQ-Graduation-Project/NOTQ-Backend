@@ -26,11 +26,6 @@ enum SessionStatus {
   ABANDONED
 }
 
-enum QualityStatus {
-  VALID
-  INVALID
-}
-
 enum OutcomeStatus {
   CORRECT
   INCORRECT
